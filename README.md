@@ -11,7 +11,7 @@ Author: Deepak Jha · License: MIT
 - Configurable I2C address, display width and height.
 - Drawing primitives and a starter text renderer.
 
-## Choose your controller
+## Select your controller
 
 SSD1306:
 ```cpp
@@ -45,6 +45,8 @@ void setup() {
 void loop() {}
 ```
 
+For SH1106, replace the SSD1306 header and class with SH1106_I2C.
+
 ## Page-buffer mode
 
 A 128x64 display uses 128 bytes for one 8-pixel page instead of a 1024-byte full framebuffer.
@@ -62,7 +64,15 @@ do {
 } while (display.nextPage());
 ```
 
-Drawing uses absolute screen coordinates and is clipped to the current page. Page mode transfers every page in sequence. Full-frame mode remains the default.
+Drawing uses absolute screen coordinates and is clipped to the current page. Page mode transfers pages in sequence. Full-frame mode remains the default.
+
+## Examples
+
+- `BasicText`: SSD1306 full-frame text
+- `Graphics`: SSD1306 drawing primitives
+- `PageBuffer`: SSD1306 page-buffer rendering
+- `SH1106_BasicText`: SH1106 full-frame rendering
+- `SH1106_PageBuffer`: SH1106 page-buffer rendering
 
 ## Legacy compatibility
 
@@ -82,4 +92,4 @@ New sketches should use `SSD1306_I2C` or `SH1106_I2C` explicitly.
 
 ## Development testing
 
-The preceding page-buffer branch compiled example sketches for AVR, ESP32, ESP8266 and RP2040. Re-run all checks for this controller-driver branch. Physical tests are still required for each controller and supported resolution.
+The page-buffer branch compiled example sketches for AVR, ESP32, ESP8266 and RP2040. Re-run the full compile matrix on this controller-driver branch, including both controller examples. Physical tests remain necessary for each controller and resolution.
