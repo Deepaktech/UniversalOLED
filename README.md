@@ -83,10 +83,19 @@ OLEDI2C oldDriver(Wire, 0x3C, 128, 64, false); // false SSD1306, true SH1106
 ```
 New sketches should use `SSD1306_I2C` or `SH1106_I2C` explicitly.
 
+## Hardware modules tested by the maintainer
+
+- 0.96-inch, 4-pin I2C/IIC OLED module.
+- 0.91-inch, 128x32 blue, 4-pin I2C/IIC OLED module.
+
+The exact controller fitted to a module must be identified separately. Display size,
+colour and the four-pin I2C connector alone do not prove whether a board uses
+SSD1306, SH1106 or a compatible controller. Select the matching driver class.
+
 ## Current limitations
 
 - I2C only; SPI is planned.
-- Physical OLED output has not yet been validated.
+- The maintainer has reported successful physical testing with the two I2C OLED module types listed above; exact controller identification and per-driver/per-mode test details should be recorded for reproducibility.
 - Initial supported geometry is up to 128x64, with heights divisible by 8.
 - The starter font renders digits and uppercase A-Z; lowercase is converted to uppercase and unsupported symbols are blank.
 - These changes are on a development branch and are not a stable release.
