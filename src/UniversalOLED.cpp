@@ -29,9 +29,9 @@ bool UniversalOLED::begin(BufferMode mode) {
   }
 
   _bufferMode = mode;
-  const size_t pageCount = (size_t)(_driver.height() / 8);
+  const size_t pages = (size_t)(_driver.height() / 8);
   _bufferSize = (size_t)_driver.width() *
-                (mode == PAGE_BUFFER ? 1U : pageCount);
+                (mode == PAGE_BUFFER ? 1U : pages);
 
   _buffer = (uint8_t*)malloc(_bufferSize);
   if (!_buffer) {
