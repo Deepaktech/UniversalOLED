@@ -1,8 +1,8 @@
 #include <Wire.h>
 #include <UniversalOLED.h>
-#include <drivers/OLEDI2C.h>
+#include <drivers/SSD1306_I2C.h>
 
-OLEDI2C oledHardware(Wire, 0x3C, 128, 64, false); // SSD1306
+SSD1306_I2C oledHardware(Wire, 0x3C, 128, 64);
 UniversalOLED display(oledHardware);
 
 void setup() {
@@ -17,4 +17,5 @@ void setup() {
   display.print("HELLO OLED");
   display.display();
 }
+
 void loop() {}
