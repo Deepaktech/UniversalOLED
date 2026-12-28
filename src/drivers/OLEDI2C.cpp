@@ -20,6 +20,8 @@ bool OLEDI2C::commands(const uint8_t* values, size_t count) {
 }
 
 bool OLEDI2C::begin() {
+  if (_width == 0 || _height == 0 || (_height % 8) != 0) return false;
+
   if (_resetPin >= 0) {
     pinMode(_resetPin, OUTPUT);
     digitalWrite(_resetPin, LOW);
@@ -40,24 +42,30 @@ bool OLEDI2C::begin() {
   return true;
 }
 
-bool OLEDI2C::flush(const uint8_t* buffer, size_t length) {
-  const uint8_t pages = (uint8_t)(_height / 8);
-  const uint16_t pageWidth = _width;
+bool OLEDI2C::flush(const uint8_t* buffer, size_t length,
+                    uint8_t firstPage, uint8_t pageCount) {
+  const uint8_t totalPages = (uint8_t)(_height / 8);
+  if (!buffer || pageCount == 0 || firstPage >= totalPages ||
+      (uint16_t)firstPage + pageCount > totalPages) return false;
+
+  const size_t requiredLength = (size_t)_width * pageCount;
+  if (length < requiredLength) return false;
+
   const uint8_t columnOffset = _sh1106 ? 2 : 0;
 
-  for (uint8_t page = 0; page < pages; ++page) {
+  for (uint8_t pageOffset = 0; pageOffset < pageCount; ++pageOffset) {
+    const uint8_t page = (uint8_t)(firstPage + pageOffset);
     if (!command((uint8_t)(0xB0 + page))) return false;
-    if (!command((uint8_t)(0x00 + (columnOffset & 0x0F)))) return false;
+    if (!command((uint8_t)(columnOffset & 0x0F))) return false;
     if (!command((uint8_t)(0x10 + (columnOffset >> 4)))) return false;
 
     uint16_t sent = 0;
-    while (sent < pageWidth) {
+    while (sent < _width) {
       _wire.beginTransmission(_address);
       _wire.write(0x40);
       uint8_t chunk = 0;
-      while (sent < pageWidth && chunk < 16) {
-        const size_t index = (size_t)page * pageWidth + sent;
-        if (index >= length) return false;
+      while (sent < _width && chunk < 16) {
+        const size_t index = (size_t)pageOffset * _width + sent;
         _wire.write(buffer[index]);
         ++sent;
         ++chunk;
