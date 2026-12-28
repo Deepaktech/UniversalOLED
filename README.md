@@ -83,33 +83,27 @@ OLEDI2C oldDriver(Wire, 0x3C, 128, 64, false); // false SSD1306, true SH1106
 ```
 New sketches should use `SSD1306_I2C` or `SH1106_I2C` explicitly.
 
-## Hardware modules tested by the maintainer
-
-- 0.96-inch, 4-pin I2C/IIC OLED module.
-- 0.91-inch, 128x32 blue, 4-pin I2C/IIC OLED module.
-
-The exact controller fitted to a module must be identified separately. Display size,
-colour and the four-pin I2C connector alone do not prove whether a board uses
-SSD1306, SH1106 or a compatible controller. Select the matching driver class.
-
 ## Hardware modules reported tested by the maintainer
 
 - 0.96-inch, 4-pin I2C/IIC OLED module.
 - 0.91-inch, 128x32 blue, 4-pin I2C/IIC OLED module.
 
 These are module-format descriptions, not confirmed controller identifications.
-The SSD1306 and SH1106 driver class used for each physical test should be recorded
-when known. A display's size, colour, connector and I2C address alone do not
-reliably identify its controller.
+The driver class used for each physical test should be recorded when known.
+Display size, colour, connector and I2C address alone do not reliably identify
+the controller.
 
 ## Current limitations
 
 - I2C only; SPI is planned.
-- The maintainer has reported successful physical testing with the two I2C OLED module types listed above; exact controller identification and per-driver/per-mode test details should be recorded for reproducibility.
 - Initial supported geometry is up to 128x64, with heights divisible by 8.
 - The starter font renders digits and uppercase A-Z; lowercase is converted to uppercase and unsupported symbols are blank.
-- Version 0.2.0 is a release candidate. Compilation and Arduino Lint checks have been run; controller-specific physical validation should be documented before claiming support for a specific controller/module combination.
+- The maintainer reports the two OLED module types above working with the library. Exact controller/module and buffer-mode combinations should be documented as they are verified.
+- Version 0.2.0 is a release candidate. Compilation and Arduino Lint checks have been run; physical validation of each explicit controller driver is still recommended before claiming universal controller compatibility.
+- The ESP8266 compilation report shows high IRAM use; optimization remains a development item.
 
 ## Development testing
 
-The page-buffer branch compiled example sketches for AVR, ESP32, ESP8266 and RP2040. Re-run the full compile matrix on this controller-driver branch, including both controller examples. Physical tests remain necessary for each controller and resolution.
+The maintainer's Arduino CLI test report records successful compilation runs across
+Arduino Uno, Mega 2560, Nano, ESP32 DevKit, ESP8266 NodeMCU and Raspberry Pi Pico.
+Compilation checks do not replace physical display testing.
