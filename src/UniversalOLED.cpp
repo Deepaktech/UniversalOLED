@@ -1,20 +1,47 @@
 #include "UniversalOLED.h"
 #include <stdlib.h>
+#include <string.h>
 
 UniversalOLED::UniversalOLED(OLEDDriver& driver)
   : _driver(driver), _buffer(NULL), _bufferSize(0),
-    _cursorX(0), _cursorY(0), _textSize(1), _textColor(true), _ready(false) {}
+    _cursorX(0), _cursorY(0), _textSize(1), _textColor(true),
+    _ready(false), _bufferMode(FULL_BUFFER), _currentPage(0),
+    _pageActive(false), _lastTransferOK(false) {}
 
-bool UniversalOLED::begin() {
+UniversalOLED::~UniversalOLED() {
+  free(_buffer);
+}
+
+bool UniversalOLED::begin(BufferMode mode) {
+  _ready = false;
+  _pageActive = false;
+  _lastTransferOK = false;
+
+  if (_buffer) {
+    free(_buffer);
+    _buffer = NULL;
+  }
+  _bufferSize = 0;
+
   if (_driver.width() == 0 || _driver.height() == 0 ||
-      (_driver.height() % 8) != 0) return false;
+      (_driver.height() % 8) != 0) {
+    return false;
+  }
 
-  _bufferSize = (size_t)_driver.width() * (_driver.height() / 8);
+  _bufferMode = mode;
+  const size_t pageCount = (size_t)(_driver.height() / 8);
+  _bufferSize = (size_t)_driver.width() *
+                (mode == PAGE_BUFFER ? 1U : pageCount);
+
   _buffer = (uint8_t*)malloc(_bufferSize);
-  if (!_buffer) return false;
+  if (!_buffer) {
+    _bufferSize = 0;
+    return false;
+  }
 
+  memset(_buffer, 0, _bufferSize);
   _ready = _driver.begin();
-  clear();
+  _lastTransferOK = _ready;
   return _ready;
 }
 
@@ -25,16 +52,64 @@ void UniversalOLED::clear() {
 }
 
 bool UniversalOLED::display() {
-  return _ready && _buffer && _driver.flush(_buffer, _bufferSize);
+  if (!_ready || !_buffer) return false;
+
+  if (_bufferMode == PAGE_BUFFER) {
+    if (!_pageActive) return false;
+    _lastTransferOK = _driver.flush(_buffer, _bufferSize, _currentPage, 1);
+  } else {
+    const uint8_t pages = (uint8_t)(height() / 8);
+    _lastTransferOK = _driver.flush(_buffer, _bufferSize, 0, pages);
+  }
+  return _lastTransferOK;
+}
+
+bool UniversalOLED::firstPage() {
+  if (!_ready || !_buffer || _bufferMode != PAGE_BUFFER) return false;
+  _currentPage = 0;
+  _pageActive = true;
+  clear();
+  return true;
+}
+
+bool UniversalOLED::nextPage() {
+  if (!_ready || !_buffer || _bufferMode != PAGE_BUFFER || !_pageActive) {
+    return false;
+  }
+
+  _lastTransferOK = _driver.flush(_buffer, _bufferSize, _currentPage, 1);
+  if (!_lastTransferOK) {
+    _pageActive = false;
+    return false;
+  }
+
+  ++_currentPage;
+  if (_currentPage >= (uint8_t)(height() / 8)) {
+    _pageActive = false;
+    return false;
+  }
+
+  clear();
+  return true;
 }
 
 uint16_t UniversalOLED::width() const { return _driver.width(); }
 uint16_t UniversalOLED::height() const { return _driver.height(); }
 bool UniversalOLED::isReady() const { return _ready; }
+bool UniversalOLED::isPageBufferMode() const { return _bufferMode == PAGE_BUFFER; }
+bool UniversalOLED::lastTransferOK() const { return _lastTransferOK; }
 
 void UniversalOLED::drawPixel(int16_t x, int16_t y, bool on) {
   if (!_buffer || x < 0 || y < 0 || x >= width() || y >= height()) return;
-  const size_t index = (size_t)x + (size_t)(y / 8) * width();
+
+  size_t index;
+  if (_bufferMode == PAGE_BUFFER) {
+    if (!_pageActive || (uint8_t)(y / 8) != _currentPage) return;
+    index = (size_t)x;
+  } else {
+    index = (size_t)x + (size_t)(y / 8) * width();
+  }
+
   const uint8_t mask = (uint8_t)(1U << (y & 7));
   if (on) _buffer[index] |= mask;
   else _buffer[index] &= (uint8_t)~mask;
@@ -68,7 +143,8 @@ void UniversalOLED::fillRect(int16_t x, int16_t y, int16_t w, int16_t h, bool on
 }
 
 void UniversalOLED::setCursor(int16_t x, int16_t y) {
-  _cursorX = x; _cursorY = y;
+  _cursorX = x;
+  _cursorY = y;
 }
 void UniversalOLED::setTextSize(uint8_t size) { _textSize = size ? size : 1; }
 void UniversalOLED::setTextColor(bool foreground) { _textColor = foreground; }
@@ -100,19 +176,21 @@ void UniversalOLED::drawChar(int16_t x, int16_t y, char c) {
   if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
   if (c >= '0' && c <= '9') {
     const uint8_t idx = (uint8_t)(c - '0');
-    for (uint8_t col=0; col<5; ++col) {
+    for (uint8_t col = 0; col < 5; ++col) {
       uint8_t bits = pgm_read_byte(&glyphs[idx][col]);
-      for (uint8_t row=0; row<7; ++row)
+      for (uint8_t row = 0; row < 7; ++row)
         if (bits & (1U << row))
-          fillRect(x + col*_textSize, y + row*_textSize, _textSize, _textSize, _textColor);
+          fillRect(x + col * _textSize, y + row * _textSize,
+                   _textSize, _textSize, _textColor);
     }
   } else if (c >= 'A' && c <= 'Z') {
     const uint8_t idx = (uint8_t)(10 + c - 'A');
-    for (uint8_t col=0; col<5; ++col) {
+    for (uint8_t col = 0; col < 5; ++col) {
       uint8_t bits = pgm_read_byte(&glyphs[idx][col]);
-      for (uint8_t row=0; row<7; ++row)
+      for (uint8_t row = 0; row < 7; ++row)
         if (bits & (1U << row))
-          fillRect(x + col*_textSize, y + row*_textSize, _textSize, _textSize, _textColor);
+          fillRect(x + col * _textSize, y + row * _textSize,
+                   _textSize, _textSize, _textColor);
     }
   }
 }
@@ -128,7 +206,8 @@ size_t UniversalOLED::write(uint8_t value) {
     _cursorX = 0;
     _cursorY += 8 * _textSize;
   }
-  if (_cursorY + 7 * _textSize <= height()) drawChar(_cursorX, _cursorY, (char)value);
+  if (_cursorY + 7 * _textSize <= height())
+    drawChar(_cursorX, _cursorY, (char)value);
   _cursorX += 6 * _textSize;
   return 1;
 }
