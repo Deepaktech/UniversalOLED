@@ -73,6 +73,7 @@ Drawing uses absolute screen coordinates and is clipped to the current page. Pag
 - `PageBuffer`: SSD1306 page-buffer rendering
 - `SH1106_BasicText`: SH1106 full-frame rendering
 - `SH1106_PageBuffer`: SH1106 page-buffer rendering
+- `LegacyCompatibility`: compile check for the original OLEDI2C constructor
 
 ## Legacy compatibility
 
