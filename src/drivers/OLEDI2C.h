@@ -1,5 +1,6 @@
 #pragma once
 #include <Arduino.h>
+#include "OLEDDriver.h"
 #include "SSD1306_I2C.h"
 #include "SH1106_I2C.h"
 
